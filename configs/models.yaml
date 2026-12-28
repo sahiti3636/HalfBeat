@@ -1,0 +1,17 @@
+# Pinned 2026-12-28. Changing anything here needs a line in reports/protocol.md.
+silero_vad:   {tag: v6.3, commit: 63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01, file: silero_vad.onnx}
+smart_turn:   {repo: pipecat-ai/smart-turn-v3, revision: f766f81d3cfdf7737ac64aad813d91bbfd56bf93, file: smart-turn-v3.2-cpu.onnx}
+asr_candidates:   # one is chosen in Phase 0 from decode latency; see reports/protocol.md
+  tiny.en:  {repo: Systran/faster-whisper-tiny.en,  revision: 0d3d19a32d3338f10357c0889762bd8d64bbdeba}
+  base.en:  {repo: Systran/faster-whisper-base.en,  revision: 3d3d5dee26484f91867d81cb899cfcf72b96be6c}
+  small.en: {repo: Systran/faster-whisper-small.en, revision: d1d751a5f8271d482d14ca55d9e2deeebbae577f}
+# Pinned now, first loaded in the phase shown.
+generator:    {repo: Qwen/Qwen2.5-1.5B-Instruct, revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306, phase: 3}
+tts:          {repo: rhasspy/piper-voices, revision: 6992629d6fdfcf57cbf19cae34e747a532a390f6, voice: en_US-lessac-medium, phase: 3}
+audio_encoder: {repo: openai/whisper-tiny, revision: 169d4a4341b33bc18d8881c4b69c2e104e1cc0af, phase: 5}
+text_encoder: {repo: sentence-transformers/all-MiniLM-L6-v2, revision: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41, phase: 5}
+datasets:
+  open_yap_sample: {repo: TheAgenticDataCompany/open-yap-1k, revision: b4b4a69af6ede56b387487bfc1404216e21a1748}
+  otospeech:       {repo: otoearth/otoSpeech-full-duplex-turn-104h, revision: 928cf987c9f81756850e039d6ceb599fdb1c340f}
+  smart_turn_train: {repo: pipecat-ai/smart-turn-data-v3.1-train, revision: 847083fbabb4fbcfae7fe71f24961acdb03de4e3}
+  livekit_eot:     {repo: livekit/eot-bench-data, revision: ae834af9e9bddf73d1f550c190aaeb99bf31f523}

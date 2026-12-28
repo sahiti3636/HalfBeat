@@ -1,0 +1,14 @@
+sample_rate: 16000
+frame_ms: 20            # spec
+vad_window: 512         # samples; required by Silero at 16 kHz
+vad_on: 0.5             # speech starts at or above this probability
+vad_off: 0.35           # speech ends below this probability
+draft_ms: 200           # spec
+gate_ms: 300            # spec
+fallback_ms: 1200       # spec
+gate_threshold: 0.5     # spec: confirm at 0.5 or higher
+gate_audio_s: 8
+missed_trigger_late_ms: 50   # proposed: a 200 ms callback later than this counts as missed
+asr_interval_ms: 500    # proposed: re-decode period while the caller is speaking
+asr_max_window_s: 24    # proposed: commit older text beyond this
+asr_model: tiny.en      # chosen by the rule in reports/protocol.md
