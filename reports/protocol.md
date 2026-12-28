@@ -49,5 +49,6 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
-| 2026-12-28 | Recognizer set to tiny.en by the rule above | p95 decode time over clips of 2 to 24 s: tiny.en 382 ms, base.en 657 ms, small.en 1,818 ms. None met 150 ms, so the fastest applies. Owner to confirm |
+| 2026-12-28 | Recognizer set to tiny.en by the rule above | p95 decode time over clips of 2 to 24 s: tiny.en 382 ms, base.en 657 ms, small.en 1,818 ms. None met 150 ms, so the fastest applies. Confirmed by the owner on 2026-12-28 |
 | 2026-12-28 | Noted: the sample has 4 independent speaker groups, not 8 or 16 | The 8 speakers always appear in the same 4 pairs. One pair accounts for 8 of the 16 conversations |
+| 2026-12-28 | Added a labelled sensitivity run: base.en with simulated GPU-speed decoding | tiny.en made more errors than base.en in a rough check (32% and 19% against machine transcripts, 8 one-minute clips). The main result stays tiny.en on CPU |
