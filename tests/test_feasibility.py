@@ -28,6 +28,8 @@ def ready(t, ok, pause=0): return ("prompt_ready", t, dict(draft_survived=ok, dr
 def test_each_outcome():
     a = candidates(log_of(stop(0), opp(200), conf(350), ready(480, True)))[0]
     assert a["outcome"] == "survives" and a["lead_ms"] == 280
+    later = candidates(log_of(stop(0), opp(200), conf(350), ready(480, True), ("reply_interrupted", 5000, {})))[0]
+    assert later["outcome"] == "survives" and not later["flag_continues"]
     b = candidates(log_of(stop(0), opp(200), inv(300, "recognizer_revises"), conf(350), ready(480, False)))[0]
     assert b["outcome"] == "recognizer_revises" and b["punctuation_only"]
     c = candidates(log_of(stop(0), opp(200), ("pause_resumed", 290, dict(pause=0)), inv(290, "caller_continues")))[0]

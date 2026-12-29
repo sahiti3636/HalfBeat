@@ -66,7 +66,7 @@ def candidates(log, end_ms=float("inf"), other_words=()):
             lead_ms=ready["t_action"] - now if ready else None,
             confirm_ms=conf["silence_ms"] if conf else None,
             detect_ms=stop["t_available"] - stop["t_actual"],
-            flag_continues=bool(resumed or cut),
+            flag_continues=bool(resumed or (cut and not ready)),      # after the final text, new speech is the next turn
             flag_revised=any(now < r["t_action"] <= until for r in texts.get(t, [])),
             punctuation_only=bool(inv and inv["reason"] == "recognizer_revises" and words(inv["draft_text"]) == words(inv["new_text"])),
             overlap=any(s < stop["t_actual"] + 200 and e > stop["t_actual"] - 1000 for s, e in other_words),
