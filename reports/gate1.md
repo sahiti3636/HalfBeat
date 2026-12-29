@@ -76,6 +76,21 @@ Qwen2.5-1.5B on one A10G, WAIT only, 459 turns with text (the other 42 count as 
 - **600 calls meets the written definition of heavy load but was overloaded:** the median first sentence took 1.4 s. The definition was too loose. That row is not a realistic gain, because drafts would add to the same queue. None of these figures include the extra load that drafts create.
 - **Extra check, not planned in advance:** counting no saving for turns suspected of premature confirmation gives 32 ms (18 to 46), one request at a time. That interval includes 20 ms, so the listening check matters.
 
+## Sensitivity: a faster, more accurate recognizer
+base.en in simulated time with 50 ms per decode, on the same audio. It does not change the gate.
+
+| | tiny.en on CPU (main) | base.en at 50 ms (simulated) |
+|---|---|---|
+| Drafts that survive at 200 ms | 221 of 1,184 (18.7%) | 327 of 1,253 (26.1%) |
+| Transcript changed | 493 | 142 |
+| Caller continued, or resumed after confirmation | 470 | 784 |
+| Best-case saving per turn, 100 ms generation | 44 ms (34 to 54) | 65 ms (48 to 82) |
+| Suspected premature confirmations | 42.7% | 42.8% |
+
+- Most transcript changes go away. The caller carrying on becomes the main reason drafts fail.
+- A later trigger no longer helps: 200 ms and "when ready" are the same, and 250 ms saves less. The benefit of waiting came from the slow recognizer.
+- Speed and accuracy were changed together, so this does not show which one helps. Simulated timing is also ideal.
+
 ## Scripted lines (one speaker, kept separate)
 
 | Lines | Candidates | Survived |
@@ -85,6 +100,5 @@ Qwen2.5-1.5B on one A10G, WAIT only, 459 turns with text (the other 42 count as 
 | Long pauses, 41-60 | 45 | 28 |
 
 ## Still to do
-- base.en sensitivity run. It does not affect the gate.
 - Listening check of 50 flagged and 50 unflagged confirmations: `scripts/listening_check.py`.
 - Confirm the draft start rule on conversations not used here.
