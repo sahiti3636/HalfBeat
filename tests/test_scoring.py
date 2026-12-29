@@ -1,9 +1,8 @@
+import json
 import pathlib
 
-import numpy as np
-
 from halfbeat.scoring import choose, critical, names, normalize, score
-from halfbeat.scripted import script_lines, split_lines
+from halfbeat.scripted import script_lines
 
 SCRIPT = pathlib.Path(__file__).parents[1] / "reports/recording_script.md"
 
@@ -45,8 +44,10 @@ def test_script_has_sixty_lines_each_with_words():
     assert critical(s[21]) == ["mumbai", "delhi"]
 
 
-def test_split_keeps_short_pauses_inside_a_line():
-    x = np.concatenate([np.full(int(s * 16000), v, np.float32) for s, v in
-                        [(1, 0), (1, 1), (1, 0), (1, 1), (3, 0), (1, 1), (2, 0)]])
-    got = split_lines(x, lambda w: float(w.mean()))
-    assert len(got) == 2 and abs(got[0][0] / 16000 - .7) < .05 and abs(got[1][0] / 16000 - 6.7) < .05
+def test_recorded_lines_cover_the_script_once_and_do_not_overlap():
+    rows = json.load(open(SCRIPT.parent / "scripted_lines.json"))
+    assert sorted(n for r in rows for n in r["lines"]) == list(range(1, 61))
+    for a, b in zip(rows, rows[1:]):
+        assert a["start"] < a["end"] and (a["file"] != b["file"] or a["end"] <= b["start"])
+    said = script_lines(SCRIPT)
+    assert all(r["changed"] or r["text"] == said[r["lines"][0]] for r in rows)

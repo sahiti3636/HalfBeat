@@ -51,7 +51,7 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 - **Critical error:** a critical word that is missing or replaced, or a number, weekday, month or negation that the recognizer made up.
 - **Same meaning, no error:** "four thirty" and "4:30", "K seven four" and "K74", and similar, are put in one form first. "Um" and "uh" are ignored.
 - **Total:** scripted lines and natural clips are added together, and one critical error counts the same in either. Results are also shown separately.
-- **Repeated lines:** the last complete attempt is used.
+- **Scripted lines are scored against what was actually said.** The recording departs from the script in 21 of 59 clips (lines 17 and 18 were spoken together). Those 21 are checked by ear; the other 38 matched the script when transcribed with small.en. The texts are in `reports/scripted_lines.json`.
 - **Text of a turn:** its latest transcript, even if the caller resumed before the final one was ready.
 - **Natural clips:** 32 clips, 14.9 minutes, 4 per speaker, chosen with a fixed seed from audio after 60%. The draft text for correction is the supplied transcript, not our recognizer's output.
 - **Incomplete data:** no rule is chosen until both sources are finished.
@@ -63,3 +63,4 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 | 2026-12-28 | Noted: the sample has 4 independent speaker groups, not 8 or 16 | The 8 speakers always appear in the same 4 pairs. One pair accounts for 8 of the 16 conversations |
 | 2026-12-28 | Added a labelled sensitivity run: base.en with simulated GPU-speed decoding | tiny.en made more errors than base.en in a rough check (32% and 19% against machine transcripts, 8 one-minute clips). The main result stays tiny.en on CPU |
 | 2026-12-29 | Added the part A scoring definitions | Written before the recording and corrected transcripts existed |
+| 2026-12-29 | Scripted lines scored against the spoken wording, not the script. Line boundaries set from the recording. Repeated-line rule removed, as no line was repeated | The speaker added fillers and changed some words. Decided before either rule was scored; the script refuses to report until all texts are checked |

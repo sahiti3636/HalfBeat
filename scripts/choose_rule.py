@@ -1,21 +1,19 @@
 """Phase 2 part A: compare the finalization rules on transcription quality and latency only.
 Never reads or prints draft survival. Items run in real time, one at a time; finished items are kept."""
-import argparse, json, pathlib, sys
+import argparse, json, pathlib, subprocess, sys
 import numpy as np, soundfile as sf, yaml
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from halfbeat.audio import load_mono16k
 from halfbeat.events import EventLog
 from halfbeat.scoring import choose, score
-from halfbeat.scripted import script_lines, split_lines
 
 R, RULES = pathlib.Path(__file__).resolve().parents[1], ("redecode", "reuse")
 ap = argparse.ArgumentParser()
-ap.add_argument("step", choices=["cut", "run", "report"]); ap.add_argument("--data", default=str(R / "data"))
+ap.add_argument("step", choices=["run", "report"]); ap.add_argument("--data", default=str(R / "data"))
 ap.add_argument("--out", default=str(R / "runs/part_a")); ap.add_argument("--limit", type=int)
 a = ap.parse_args()
 DATA, OUT = pathlib.Path(a.data), pathlib.Path(a.out)
 OUT.mkdir(parents=True, exist_ok=True)
-CUT = OUT / "scripted.json"
 
 
 def models():
@@ -26,52 +24,42 @@ def models():
     return cfg, Whisper(m / cfg["asr_model"]), SmartTurn(m / "smart-turn-v3.2-cpu.onnx"), Silero(m / "silero_vad.onnx")
 
 
-def cut():
-    """Finds the spoken lines. Repeats are matched to the script here; the last full attempt is used."""
-    cfg, asr, _, vad = models()
-    script, rows = script_lines(R / "reports/recording_script.md"), []
-    files = sorted(f for f in (DATA / "scripted").iterdir() if f.suffix.lower() in (".wav", ".flac", ".m4a", ".mp3", ".aiff"))
-    for f in files:
-        wav = f
-        if f.suffix.lower() in (".m4a", ".mp3", ".aiff"):
-            import subprocess
-            wav = OUT / (f.stem + ".wav")
-            subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16", str(f), str(wav)], check=True)
-        x = load_mono16k(wav)
-        for s, e in split_lines(x, vad.stream()):
-            heard = "".join(t for t, _ in asr(x[s:e]))
-            if not heard.strip(): continue
-            fit = {n: score(t, heard) for n, t in script.items()}
-            n = min(fit, key=lambda n: fit[n]["word_errors"] / fit[n]["words"])
-            rows.append(dict(file=str(wav), start=s, end=e, line=n, heard=heard.strip(),
-                             match=round(1 - fit[n]["word_errors"] / fit[n]["words"], 2)))
-    json.dump(rows, open(CUT, "w"), indent=1)
-    got = [r["line"] for r in rows]
-    print(len(rows), "pieces from", len(files), "files. Missing lines:", sorted(set(script) - set(got)))
-    print("Repeated:", sorted({n for n in got if got.count(n) > 1}))
-    for r in rows:
-        if r["match"] < 0.6: print("Check by ear:", r["line"], r["match"], repr(r["heard"]))
+def items(checked):
+    """checked=True gives only items whose text has been confirmed by ear, or matched the script."""
+    def fixes(name):
+        f = DATA / name / "corrected.json"
+        return json.load(open(f)) if f.exists() else {}
+    done = fixes("scripted_check")
+    for r in json.load(open(R / "reports/scripted_lines.json")):
+        fix = done.get(r["id"], {})
+        if checked and r["changed"] and fix.get("status") != "done": continue
+        yield dict(id=f"line{r['id']}", source="scripted", ref=fix.get("text", r["text"]), file=OUT / f"{r['file']}.wav",
+                   span=(int(r["start"] * 16000), int(r["end"] * 16000)))
+    done = fixes("transcript_check")
+    for c in json.load(open(DATA / "transcript_check/clips.json")):
+        fix = done.get(c["id"], {})
+        if checked and fix.get("status") != "done": continue
+        yield dict(id=f"clip{c['id']}", source="natural", group=c["group"], ref=fix.get("text", c["draft"]),
+                   file=DATA / f"transcript_check/clips/{c['id']}.wav", span=None)
 
 
-def items():
-    script = script_lines(R / "reports/recording_script.md")
-    if CUT.exists():
-        for r in {r["line"]: r for r in json.load(open(CUT))}.values():      # last attempt wins
-            yield dict(id=f"line{r['line']:02d}", source="scripted", ref=script[r["line"]], file=r["file"], span=(r["start"], r["end"]))
-    fixed = DATA / "transcript_check/corrected.json"
-    if fixed.exists():
-        done = json.load(open(fixed))
-        for c in json.load(open(DATA / "transcript_check/clips.json")):
-            if done.get(c["id"], {}).get("status") == "done":
-                yield dict(id=f"clip{c['id']}", source="natural", group=c["group"], ref=done[c["id"]]["text"],
-                           file=str(DATA / f"transcript_check/clips/{c['id']}.wav"), span=None)
+def unchecked():
+    n = {}
+    for name in ("scripted_check", "transcript_check"):
+        f = DATA / name / "corrected.json"
+        done = json.load(open(f)) if f.exists() else {}
+        n[name] = sum(not done.get(c["id"], {}).get("status") for c in json.load(open(DATA / name / "clips.json")))
+    return n
 
 
 def run():
     from halfbeat.harness import Harness, RealWorker
     cfg, asr, gate, vad = models()
     asr(np.zeros(16000, np.float32)); gate(np.zeros(16000, np.float32))
-    todo = list(items())[:a.limit]
+    for f in (DATA / "scripted").glob("*.m4a"):
+        if not (OUT / f"{f.stem}.wav").exists():
+            subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16", str(f), str(OUT / f"{f.stem}.wav")], check=True)
+    todo = list(items(False))[:a.limit]
     for n, it in enumerate(todo):
         x = load_mono16k(it["file"])
         x = x[slice(*it["span"])] if it["span"] else x
@@ -93,8 +81,11 @@ def run():
 
 
 def report():
+    left = unchecked()
+    if any(left.values()):
+        sys.exit(f"Not shown yet: texts still to check by ear {left}")
     rows, pending = [], 0
-    for it in items():
+    for it in items(True):
         fs = {r: OUT / f"{it['id']}.{r}.json" for r in RULES}
         if not all(f.exists() for f in fs.values()):
             pending += 1; continue
@@ -125,4 +116,4 @@ def report():
     print("Chosen by the fixed rule:", pick or "exact tie on all three")
 
 
-dict(cut=cut, run=run, report=report)[a.step]()
+dict(run=run, report=report)[a.step]()
