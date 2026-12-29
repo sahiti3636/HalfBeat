@@ -1,11 +1,13 @@
 """Local page for correcting transcript clips by ear. Every edit is saved to data/transcript_check/corrected.json.
-Run: .venv/bin/python scripts/transcript_check.py     (Ctrl+C to stop; progress is kept)"""
+Run: .venv/bin/python scripts/transcript_check.py     natural clips
+     .venv/bin/python scripts/transcript_check.py --lines   recorded lines that differ from the script     (Ctrl+C to stop; progress is kept)"""
 import http.server, json, os, pathlib, re, sys, threading, time, webbrowser
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from halfbeat.scoring import critical
 
-D = pathlib.Path(os.environ.get("CLIPS_DIR", pathlib.Path(__file__).resolve().parents[1] / "data/transcript_check"))
-PORT, SAVED, LOCK = int(os.environ.get("PORT", 8765)), D / "corrected.json", threading.Lock()
+LINES = "--lines" in sys.argv
+D = pathlib.Path(os.environ.get("CLIPS_DIR", pathlib.Path(__file__).resolve().parents[1] / "data" / ("scripted_check" if LINES else "transcript_check")))
+PORT, SAVED, LOCK = int(os.environ.get("PORT", 8766 if LINES else 8765)), D / "corrected.json", threading.Lock()
 CLIPS = {c["id"]: c for c in json.load(open(D / "clips.json"))}
 PAGE = r"""<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Transcript check</title><style>
