@@ -76,6 +76,37 @@ def candidates(log, end_ms=float("inf"), other_words=()):
     return rows
 
 
+def sweep(log, trigger, end_ms=float("inf")):
+    """What a single draft per pause would have done with another trigger. Drafts are shadows, so the logged
+    pauses, transcripts and confirmations do not depend on when they start.
+    trigger: ms after speech stops, or 'ready' (200 ms or the first partial covering the speech, if later)."""
+    get = lambda e, k="pause": {r[k]: r for r in log.of(e)}
+    resumed, conf, ready, cut = get("pause_resumed"), get("confirmed"), get("prompt_ready", "turn"), get("reply_interrupted", "turn")
+    texts, dec = log.of("transcript"), log.of("decode")
+    rows = []
+    for p in log.of("pause_started"):
+        k, t, stop = p["pause"], p["turn"], p["t_actual"]
+        if trigger == "ready":
+            covering = [d["t_available"] for d in dec if d["turn"] == t and d["t_actual"] >= stop and d["t_available"] >= p["t_available"]]
+            if not covering: continue
+            at = max(stop + 200, min(covering))
+        else:
+            at = max(stop + trigger, p["t_available"])
+        close = min([r[k]["t_action"] for r in (resumed, conf) if k in r], default=float("inf"))
+        if at >= close or close > end_ms: continue                  # the pause ended first, or its end was not recorded
+        mine = [r for r in texts if r["turn"] == t]
+        text = next((r["text"] for r in reversed(mine) if r["t_action"] <= at), "")
+        if not text: continue
+        final = ready.get(t) if k in conf else None
+        change = next((r["t_action"] for r in mine if r["t_action"] > at), float("inf"))
+        exact = bool(final) and change > final["t_action"]
+        over = [change, resumed[k]["t_action"] if k in resumed else float("inf"), cut[t]["t_action"] if k in conf and t in cut else float("inf")]
+        rows.append(dict(turn=t, pause=k, path=conf[k]["path"] if k in conf else None, exact=exact,
+                         loose=bool(final) and words(final["text"]) == words(text),
+                         lead_ms=final["t_action"] - at if final else None, ran_ms=min(over) - at))
+    return rows
+
+
 def turn_endings(log, proxy_ms=2000, other_turns=()):
     """One row per confirmation. other_turns: start times (ms) of real turns by the other person,
     counted from the moment the caller's pause began."""

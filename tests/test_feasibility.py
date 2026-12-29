@@ -2,7 +2,7 @@ import math
 
 import numpy as np
 
-from halfbeat.evaluate import candidates, other_turns, turn_endings, words
+from halfbeat.evaluate import candidates, other_turns, sweep, turn_endings, words
 from halfbeat.events import EventLog
 from halfbeat.stats import ratio
 
@@ -74,3 +74,12 @@ def test_ratio_interval_matches_hand_calculation():
     r, lo, hi, m = ratio([("a", 10, 100), ("b", 30, 100), ("c", 20, 100), ("c", 0, 0), ("d", 20, 100)])
     assert r == .2 and m == 4 and math.isclose(hi - r, 3.182 * math.sqrt(4 / 3 * 200) / 400)
     assert words("Don’t go.") == ["don't", "go"]
+
+
+def test_sweep_moves_the_trigger_past_a_late_transcript():
+    def tx(t, text): return ("transcript", t, dict(previous="", text=text, final=False))
+    log = log_of(tx(-100, "book"), stop(0), ("decode", 260, dict(actual=20)), tx(260, "book it"), conf(350), tx(480, "Book it."), ready(480, False))
+    log.of("prompt_ready")[0]["text"] = "Book it."
+    a, b, c = sweep(log, 200)[0], sweep(log, 275)[0], sweep(log, "ready")[0]
+    assert (a["exact"], a["loose"], a["ran_ms"]) == (False, False, 60) and (b["exact"], b["loose"], b["lead_ms"]) == (False, True, 205)
+    assert c["lead_ms"] == 220 and sweep(log, 400) == []

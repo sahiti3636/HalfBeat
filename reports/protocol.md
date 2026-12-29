@@ -84,6 +84,12 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 - **Scripted lines:** taken from the part A `redecode` replays and never pooled with natural speech.
 - **Sensitivity run:** base.en in simulated time, 50 ms per decode and 50 ms per gate call. It does not decide Gate 1.
 
+## Exploratory: draft trigger sweep and looser matching (after Gate 1)
+Suggested in review after the Gate 1 result was seen, so it is exploratory. It cannot change Gate 1, and a new trigger or matching rule must be confirmed on conversations not used here.
+- **Trigger:** 100 to 1,000 ms after speech stops, one draft per pause, from the same logs. Also "when ready": the later of 200 ms and the first partial that covers all the speech before the pause.
+- **Compared on** best-case saving per offered turn and discarded drafts per offered turn, not survival alone. Survival rises with a later trigger simply because fewer unfinished pauses are left.
+- **Looser matching:** a draft also survives if its words equal the final words, ignoring case and punctuation, and the caller did not resume. Whether such drafts give the same answer is unknown until the answer audit in Phase 3.
+
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
@@ -94,3 +100,4 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 | 2026-12-29 | Scripted lines scored against the spoken wording, not the script. Line boundaries set from the recording. Repeated-line rule removed, as no line was repeated | The speaker added fillers and changed some words. Decided before either rule was scored; the script refuses to report until all texts are checked |
 | 2026-12-29 | Finalization rule set to `redecode` | Result of the fixed choice order. No survival number had been calculated |
 | 2026-12-29 | Added the part B definitions; both people in each excerpt are replayed as callers | Written before the reserved excerpts were replayed |
+| 2026-12-29 | Added an exploratory trigger sweep and looser-matching check | Raised in review of Gate 1. The 200 ms trigger and the exact-prompt rule stay in force |
