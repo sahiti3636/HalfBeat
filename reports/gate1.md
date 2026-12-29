@@ -2,7 +2,7 @@
 
 **Result (2026-12-29): continue to Phase 3.** The fixed rule needed the best-case saving to be clearly above 20 ms per offered turn. It is 151 ms, with a 95% interval of 110 to 191 ms.
 
-This is an upper limit on what drafting could save. It assumes text generation takes 400 ms. No reply was generated and no cost was measured.
+This is an upper limit on what drafting could save. It assumes text generation takes 400 ms. **With generation time measured later the same night, it falls to 47 ms (34 to 59)**; see "Measured generation time".
 
 ## Data
 One hour of natural conversation from 16 conversations, with each person replayed as the caller. There are 8 speakers but only 4 independent pairs, so intervals are wide. The sample is hand-picked by its publisher, so these are not natural prevalence rates.
@@ -60,6 +60,21 @@ Added after a review of the result above. Computed from the same logs, so any ch
 - The 200 ms row uses the exact mark and gives 209 survivors. The live run gave 221, because its timers fired about 3 ms late and text arrived in that gap for all 12 of the others.
 
 **Ignoring case and punctuation** raises survival at 200 ms from 17.4% to 21.0% and saving from 144 to 177 ms. It does not recover all 85 punctuation-only changes, because in many of those the caller then kept talking or the words changed later. Whether such drafts give the same answer is not yet known.
+
+## Measured generation time
+Qwen2.5-1.5B on one A10G, WAIT only, 459 turns with text (the other 42 count as zero). This replaces the assumed 400 ms. No stop: the interval is above 20 ms.
+
+| Simultaneous calls | First sentence, median / p95 | Best-case saving per turn, 200 ms trigger | Starting when text is ready (exploratory) |
+|---|---|---|---|
+| One request at a time | 94 / 187 ms | **47 ms (34 to 59)** | 62 ms (44 to 80) |
+| 20 | 97 / 218 ms | 48 ms (35 to 62) | 64 ms (45 to 83) |
+| 100 | 120 / 243 ms | 60 ms (43 to 76) | 79 ms (55 to 103) |
+| 300 | 185 / 437 ms | 89 ms (65 to 113) | 118 ms (82 to 154) |
+| 600 | 1,416 / 2,980 ms | 305 ms (181 to 428) | 404 ms (261 to 547) |
+
+- When a draft is used, the best-case saving is about 105 ms on both the fast (84 to 125) and fallback (83 to 130) paths, one request at a time.
+- **600 calls meets the written definition of heavy load but was overloaded:** the median first sentence took 1.4 s. The definition was too loose. That row is not a realistic gain, because drafts would add to the same queue. None of these figures include the extra load that drafts create.
+- **Extra check, not planned in advance:** counting no saving for turns suspected of premature confirmation gives 32 ms (18 to 46), one request at a time. That interval includes 20 ms, so the listening check matters.
 
 ## Scripted lines (one speaker, kept separate)
 

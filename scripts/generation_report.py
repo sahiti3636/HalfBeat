@@ -33,8 +33,7 @@ def times(load, key):
 for name, rows in (("200 ms trigger", lambda l: [(r["turn"], r["lead_ms"]) for r in candidates(l, END) if r["outcome"] == "survives"]),
                    ("when ready (exploratory)", lambda l: [(r["turn"], r["lead_ms"]) for r in sweep(l, "ready", END) if r["exact"]])):
     good = [dict(rows(l)) for *_, l in logs]
-    for load in dict.fromkeys(["single", heavy]):
-        if not load: continue
+    for load in res:
         for key in ("speak_ms", "done_ms"):
             g, out = times(load, key), []
             for (stem, group, log), lead in zip(logs, good):
@@ -42,4 +41,5 @@ for name, rows in (("200 ms trigger", lambda l: [(r["turn"], r["lead_ms"]) for r
                     if c["t_action"] <= END:
                         out.append((group, min(lead[c["turn"]], g.get(f"{stem}.{c['turn']}", 0)) if c["turn"] in lead else 0, 1))
             v, lo, hi, m = ratio(out)
-            print(f"{name:25} {load:9} {'first sentence (main)' if key == 'speak_ms' else 'full reply':22} {v:6.1f} ms per offered turn [{lo:.1f}, {hi:.1f}]  {sum(x[1] > 0 for x in out)}/{len(out)} turns, {m} groups")
+            used = [x[1] for x in out if x[1] > 0]
+            print(f"{name:25} {load:9} {'first sentence (main)' if key == 'speak_ms' else 'full reply':22} {v:6.1f} ms per offered turn [{lo:.1f}, {hi:.1f}]  {sum(x[1] > 0 for x in out)}/{len(out)} turns; when a draft was used: mean {np.mean(used):.0f} ms")
