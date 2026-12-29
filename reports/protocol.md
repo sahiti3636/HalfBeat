@@ -16,7 +16,18 @@ Changes go in the log at the bottom, with a date and reason, before the affected
 ## Finalization rule (Phase 2, part A)
 Candidates: `redecode` (decode the whole turn again at confirmation) and `reuse` (keep the latest text that already covers the last voiced frame; if none does, wait for one).
 Choose by fewer critical-entity errors; if exactly tied, lower word error rate; if exactly tied, lower median finalization latency. Uncertainty is reported and does not change the choice.
-**Chosen rule:** _not yet chosen. No survival number may be calculated until this line is filled in._
+**Chosen rule: `redecode`** (2026-12-29), on the first measure: fewer critical-entity errors.
+
+| Source | Rule | Critical errors | Word error rate | Median finalization latency | Turns the caller resumed before final text |
+|---|---|---|---|---|---|
+| Natural, 32 clips, 4 speaker groups | redecode | 23 of 122 | 0.131 | 151 ms | 15 of 115 |
+| | reuse | 24 of 122 | 0.131 | 0 ms | 0 of 115 |
+| Scripted, 59 clips, 1 speaker | redecode | 32 of 120 | 0.179 | 131 ms | 6 of 92 |
+| | reuse | 35 of 120 | 0.177 | 0 ms | 0 of 92 |
+| **Total** | **redecode** | **55 of 242** | 0.141 | 137 ms | 21 of 207 |
+| | reuse | 59 of 242 | 0.140 | 0 ms | 0 of 207 |
+
+Difference in critical errors, redecode minus reuse: -4 (95% interval -12 to 2, resampling clips). The data do not show that one rule is more accurate; the choice follows the fixed order. Of the 32 natural drafts checked by ear, 3 were edited.
 
 ## Candidate groups (fixed before survival is examined)
 1. A word changed in the last two partials, or not.
@@ -64,3 +75,4 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 | 2026-12-28 | Added a labelled sensitivity run: base.en with simulated GPU-speed decoding | tiny.en made more errors than base.en in a rough check (32% and 19% against machine transcripts, 8 one-minute clips). The main result stays tiny.en on CPU |
 | 2026-12-29 | Added the part A scoring definitions | Written before the recording and corrected transcripts existed |
 | 2026-12-29 | Scripted lines scored against the spoken wording, not the script. Line boundaries set from the recording. Repeated-line rule removed, as no line was repeated | The speaker added fillers and changed some words. Decided before either rule was scored; the script refuses to report until all texts are checked |
+| 2026-12-29 | Finalization rule set to `redecode` | Result of the fixed choice order. No survival number had been calculated |
