@@ -97,7 +97,7 @@ Suggested in review after the Gate 1 result was seen, so it is exploratory. It c
 - **Generation time (main measure):** from sending the request to the end of the first complete sentence, or of the whole reply if shorter. That is enough text to start speech. First-token and full-reply times are reported beside it.
 - **Turns with no transcribed text** have no reply to time and count as zero saving.
 - **Load:** one request at a time, then random arrivals matching 20, 100, 300 and 600 simultaneous calls at part B's rate of 501 turns per 2 hours of caller audio. **Heavy load** is the highest of these where at least 95% of requests finish within the run and 10 s after it.
-- **Result:** for each turn, the smaller of its own lead and its own measured generation time, zero if its draft did not survive. Same groups and intervals as Gate 1. Shown for the 200 ms trigger and for the exploratory "when ready" trigger.
+- **Result:** for each turn, the smaller of its own lead and its own measured generation time, zero if its draft did not survive. Under heavy load, each turn's own time is scaled by the ratio of the median times. Same groups and intervals as Gate 1. Shown for the 200 ms trigger and for the exploratory "when ready" trigger.
 - **Reading it:** an upper 95% limit below 20 ms at both one request at a time and heavy load means stop and review before building the rest of the pilot.
 
 ## Change log

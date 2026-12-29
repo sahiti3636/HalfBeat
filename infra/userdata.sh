@@ -9,3 +9,5 @@ nohup bash -c 'n=0; while sleep 60; do
   [ $n -ge 15 ] && shutdown -h now; done' >/var/log/hb-idle.log 2>&1 &
 X
 chmod +x /var/lib/cloud/scripts/per-boot/hb-limits.sh
+# The per-boot step has already passed on first boot, so start it here once.
+/var/lib/cloud/scripts/per-boot/hb-limits.sh
