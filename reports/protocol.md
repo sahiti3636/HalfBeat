@@ -90,6 +90,16 @@ Suggested in review after the Gate 1 result was seen, so it is exploratory. It c
 - **Compared on** best-case saving per offered turn and discarded drafts per offered turn, not survival alone. Survival rises with a later trigger simply because fewer unfinished pauses are left.
 - **Looser matching:** a draft also survives if its words equal the final words, ignoring case and punctuation, and the caller did not resume. Whether such drafts give the same answer is unknown until the answer audit in Phase 3.
 
+## Generation-time test (fixed before the GPU was started)
+- **Question:** how long the reply text takes, which replaces the assumed 400 ms in the best-case saving. WAIT only, no drafting and no speech, at most 2 GPU hours.
+- **Setup:** pinned Qwen2.5-1.5B-Instruct on vLLM, greedy, 64-token cap, one A10G (g5.xlarge). The client runs on the same machine, so network time is excluded.
+- **Prompts:** every offered turn from part B. A fixed system prompt, then up to 20 earlier turns from both people using only text available by that moment, then the caller's final text. If a turn never got a final text, its latest text is used.
+- **Generation time (main measure):** from sending the request to the end of the first complete sentence, or of the whole reply if shorter. That is enough text to start speech. First-token and full-reply times are reported beside it.
+- **Turns with no transcribed text** have no reply to time and count as zero saving.
+- **Load:** one request at a time, then random arrivals matching 20, 100, 300 and 600 simultaneous calls at part B's rate of 501 turns per 2 hours of caller audio. **Heavy load** is the highest of these where at least 95% of requests finish within the run and 10 s after it.
+- **Result:** for each turn, the smaller of its own lead and its own measured generation time, zero if its draft did not survive. Same groups and intervals as Gate 1. Shown for the 200 ms trigger and for the exploratory "when ready" trigger.
+- **Reading it:** an upper 95% limit below 20 ms at both one request at a time and heavy load means stop and review before building the rest of the pilot.
+
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
@@ -101,3 +111,4 @@ Suggested in review after the Gate 1 result was seen, so it is exploratory. It c
 | 2026-12-29 | Finalization rule set to `redecode` | Result of the fixed choice order. No survival number had been calculated |
 | 2026-12-29 | Added the part B definitions; both people in each excerpt are replayed as callers | Written before the reserved excerpts were replayed |
 | 2026-12-29 | Added an exploratory trigger sweep and looser-matching check | Raised in review of Gate 1. The 200 ms trigger and the exact-prompt rule stay in force |
+| 2026-12-29 | Added the generation-time test ahead of the rest of the serving pilot | Agreed in review of Gate 1: 400 ms was an assumption |
