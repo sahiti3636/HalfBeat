@@ -67,6 +67,23 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 - **Natural clips:** 32 clips, 14.9 minutes, 4 per speaker, chosen with a fixed seed from audio after 60%. The draft text for correction is the supplied transcript, not our recognizer's output.
 - **Incomplete data:** no rule is chosen until both sources are finished.
 
+## Part B definitions (fixed before any replay of the reserved excerpts)
+- **Streams:** 16 excerpts, one hour of unique conversation. Each person is replayed in turn as the caller, one stream at a time, so 32 streams and 2 hours of replay.
+- **Candidate:** a pause still open when the 200 ms callback runs. **Eligible:** it also has a nonempty transcript.
+- **Survives:** the draft's text is still the exact prompt when the final text is ready. A stricter count that also removes suspected premature confirmations is shown beside it. Gate 1 uses the more generous count, because it asks for the best case.
+- **Caller continues** includes a caller who resumes after confirmation but before the final text; that part is also counted separately.
+- **Unresolved:** the outcome would depend on audio after the end of the excerpt.
+- **Usable lead:** from the 200 ms callback to the moment the final prompt is ready.
+- **Offered turn:** every confirmed turn. Its best-case saving is the smaller of the lead and the assumed generation time if its draft survived, and zero otherwise.
+- **Real turn by the other person:** at least 3 words in the supplied transcript, with gaps under 700 ms. For the premature-confirmation proxy it may start any time after the caller's pause began.
+- **Overlap:** the other person has a transcribed word between 1 s before the pause and the 200 ms mark.
+- **Changed word:** the latest partial does not simply extend the one before it, ignoring case and punctuation.
+- **Last-word list:** the fillers, conjunctions, prepositions and articles in `halfbeat/evaluate.py`.
+- **Intervals:** ratio estimate with speaker-linked groups as the unit and a t interval on (groups - 1) degrees of freedom, so 3 here. A bootstrap over only 4 groups would be too narrow. Conversation-level intervals are shown for comparison only.
+- **Almost no invalidations:** below 5% of classified candidates.
+- **Scripted lines:** taken from the part A `redecode` replays and never pooled with natural speech.
+- **Sensitivity run:** base.en in simulated time, 50 ms per decode and 50 ms per gate call. It does not decide Gate 1.
+
 ## Change log
 | Date | Change | Reason |
 |---|---|---|
@@ -76,3 +93,4 @@ WAIT only. Capacity is the highest stream count whose queue does not keep growin
 | 2026-12-29 | Added the part A scoring definitions | Written before the recording and corrected transcripts existed |
 | 2026-12-29 | Scripted lines scored against the spoken wording, not the script. Line boundaries set from the recording. Repeated-line rule removed, as no line was repeated | The speaker added fillers and changed some words. Decided before either rule was scored; the script refuses to report until all texts are checked |
 | 2026-12-29 | Finalization rule set to `redecode` | Result of the fixed choice order. No survival number had been calculated |
+| 2026-12-29 | Added the part B definitions; both people in each excerpt are replayed as callers | Written before the reserved excerpts were replayed |
